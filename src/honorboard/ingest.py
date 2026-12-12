@@ -21,12 +21,16 @@ from . import Budget
 _SEASON = re.compile('^S\\d{2}$')
 _PLAYER = re.compile('^P\\d{4}$', re.I)
 
+# The season calendar the wire format is defined over.
+DAY_MIN = 20260101
+DAY_MAX = 20261231
+
 
 def score_of(row):
     """Standing of one record; it is the number its season bucket is ranked
     by, and every question names a floor on it.
     """
-    return 12 * row['kills'] + 40 * (row['bracket'] - 1)
+    return 12 * row['kills'] + 5 * row['assists'] + 40 * (row['bracket'] - 1)
 
 
 def parse(lines, budget=None):
@@ -49,12 +53,16 @@ def parse(lines, budget=None):
             refuse("bad_day")
             continue
         day = int(day)
+        if not DAY_MIN <= day <= DAY_MAX:
+            refuse("bad_day")
+            continue
         if not _SEASON.match(season):
             refuse("bad_season")
             continue
         if not _PLAYER.match(player):
             refuse("bad_player")
             continue
+        player = player.upper()
         if not bracket.isdigit():
             refuse("bad_bracket")
             continue
@@ -76,8 +84,9 @@ def parse(lines, budget=None):
         if not 0 <= assists <= 200:
             refuse("bad_assists")
             continue
-        row = {"id": len(records), 'day': day, 'season': season, 'player': player, 'bracket': bracket, 'kills': kills, 'assists': assists}
+        row = {"id": len(records), 'day': day, 'season': season, 'player': player,
+               'bracket': bracket, 'kills': kills, 'assists': assists}
         row['honor'] = score_of(row)
-        budget.spend(2)
+        budget.spend(1)
         records.append(row)
     return records, reasons

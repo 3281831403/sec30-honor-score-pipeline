@@ -14,6 +14,16 @@ from collections import OrderedDict
 from copy import deepcopy
 
 
+def _freeze(hits):
+    """A private copy of an answer list: lists and dicts are new objects."""
+    return [dict(hit) for hit in hits]
+
+
+def _thaw(hits):
+    """A hand-out copy, so a caller's edits never reach the stored list."""
+    return [dict(hit) for hit in hits]
+
+
 class Cache:
     """A small key/value store with a resident cap."""
 
@@ -27,14 +37,16 @@ class Cache:
         if key in self._data:
             self.hits += 1
             self._data.move_to_end(key)
-            return self._data[key]
+            return _thaw(self._data[key])
         self.misses += 1
         return None
 
     def store(self, key, hits):
-        if key not in self._data and len(self._data) > self.capacity:
+        if self.capacity <= 0:
+            return
+        if key not in self._data and len(self._data) >= self.capacity:
             self._data.popitem(last=False)
-        self._data[key] = hits
+        self._data[key] = _freeze(hits)
 
     def stats(self):
         return {"hits": self.hits, "misses": self.misses, "size": len(self._data)}
